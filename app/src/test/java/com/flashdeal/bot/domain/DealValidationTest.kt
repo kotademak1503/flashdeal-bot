@@ -10,14 +10,22 @@ class DealValidationTest {
         assertTrue(DealValidation.isValidProductUrl("https://shopee.co.id/product/123"))
     }
 
+    @Test fun acceptsHttpProductLinkForManuallySavedDeals() {
+        assertTrue(DealValidation.isValidProductUrl("http://example.com/product"))
+    }
+
     @Test fun rejectsUnsafeOrMalformedLink() {
         assertFalse(DealValidation.isValidProductUrl("javascript:alert(1)"))
         assertFalse(DealValidation.isValidProductUrl("not-a-url"))
+        assertFalse(DealValidation.isValidProductUrl("https://user:pass@example.com/item"))
+        assertFalse(DealValidation.isValidProductUrl("https://"))
     }
 
     @Test fun validatesScheduleFormat() {
         assertTrue(DealValidation.isValidSchedule("2027-01-15 20:30"))
         assertFalse(DealValidation.isValidSchedule("15/01/2027 20:30"))
+        assertFalse(DealValidation.isValidSchedule("2027-02-30 20:30"))
+        assertFalse(DealValidation.isValidSchedule("2027-13-01 20:30"))
     }
 
     @Test fun acceptsCompleteDeal() {
@@ -28,5 +36,10 @@ class DealValidationTest {
                 "2027-01-15 20:30"
             )
         )
+    }
+
+    @Test fun convertsScheduleUsingSystemTimezoneRoundTrip() {
+        val value = "2027-01-15 20:30"
+        assertEquals(value, DealValidation.formatSchedule(DealValidation.scheduleToMillis(value)))
     }
 }
