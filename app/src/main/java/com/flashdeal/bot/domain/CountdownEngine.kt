@@ -27,10 +27,13 @@ object CountdownEngine {
             return CountdownSnapshot(CountdownPhase.STARTED, 0, 0, 0, 0)
         }
 
-        val days = remaining / DAY_MILLIS
-        val hours = (remaining % DAY_MILLIS) / HOUR_MILLIS
-        val minutes = (remaining % HOUR_MILLIS) / MINUTE_MILLIS
-        val seconds = (remaining % MINUTE_MILLIS) / SECOND_MILLIS
+        // Round up so a promo less than one second away never displays 00 seconds.
+        val totalSeconds = remaining / SECOND_MILLIS +
+            if (remaining % SECOND_MILLIS == 0L) 0L else 1L
+        val days = totalSeconds / 86_400L
+        val hours = (totalSeconds % 86_400L) / 3_600L
+        val minutes = (totalSeconds % 3_600L) / 60L
+        val seconds = totalSeconds % 60L
 
         return CountdownSnapshot(CountdownPhase.UPCOMING, days, hours, minutes, seconds)
     }
