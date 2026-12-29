@@ -295,6 +295,30 @@ private fun DashboardHome(
 }
 
 @Composable
+private fun ShopeeAccountCard(onConnect: () -> Unit) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        shape = RoundedCornerShape(18.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text("Akun Shopee", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+            Text(
+                "Buka Shopee untuk masuk menggunakan akun pembeli kamu. Login dan transaksi tetap dilakukan di aplikasi atau situs resmi Shopee.",
+                color = MutedText,
+                style = MaterialTheme.typography.bodySmall
+            )
+            Button(onClick = onConnect, modifier = Modifier.fillMaxWidth()) {
+                Text("Hubungkan Shopee")
+            }
+        }
+    }
+}
+
+@Composable
 private fun SummaryCard(title: String, value: String, modifier: Modifier = Modifier) {
     Card(modifier = modifier, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
         Column(Modifier.padding(12.dp)) {
