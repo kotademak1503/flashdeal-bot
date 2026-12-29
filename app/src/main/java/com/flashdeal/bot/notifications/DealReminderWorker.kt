@@ -14,7 +14,6 @@ import androidx.core.content.ContextCompat
 import androidx.work.Worker
 import androidx.work.WorkerParameters
 import com.flashdeal.bot.MainActivity
-import com.flashdeal.bot.R
 
 class DealReminderWorker(
     appContext: Context,
@@ -23,53 +22,58 @@ class DealReminderWorker(
 
     override fun doWork(): Result {
         val dealId = inputData.getLong(KEY_DEAL_ID, 0L)
-        val title = inputData.getString(KEY_TITLE)?.takeIf { it.isNotBlank() }
-            ?: "Promo pilihan"
+        val title = inputData.getString(KEY_TITLE)?.takeIf { it.isNotBlank() } ?: "Promo pilihan"
         val startAtMillis = inputData.getLong(KEY_START_AT, 0L)
+        if (dealId <= 0L || startAtMillis <= 0L) return Result.failure()
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(
                 applicationContext,
                 Manifest.permission.POST_NOTIFICATIONS
             ) != PackageManager.PERMISSION_GRANTED
-        ) {
-            return Result.success()
+        ) return Result.success()
+
+        val notificationManager = NotificationManagerCompat.from(applicationContext)
+        if (!notificationManager.areNotificationsEnabled()) return Result.success()
+
+        return try {
+            createNotificationChannel()
+            val remaining = (startAtMillis - System.currentTimeMillis()).coerceAtLeast(0L)
+            val message = if (remaining == 0L) {
+                "Jadwal promo dimulai sekarang."
+            } else {
+                "Promo dijadwalkan mulai dalam ${formatRemaining(remaining)}."
+            }
+
+            val notificationId = dealId.hashCode()
+            val openAppIntent = Intent(applicationContext, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            }
+            val pendingIntent = PendingIntent.getActivity(
+                applicationContext,
+                notificationId,
+                openAppIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+
+            val notification = NotificationCompat.Builder(applicationContext, CHANNEL_ID)
+                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setContentTitle("Pengingat FlashDeal: $title")
+                .setContentText(message)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(message))
+                .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+                .setAutoCancel(true)
+                .setContentIntent(pendingIntent)
+                .build()
+
+            notificationManager.notify(notificationId, notification)
+            Result.success()
+        } catch (_: SecurityException) {
+            // Permission can be revoked while this worker is running.
+            Result.success()
+        } catch (_: Exception) {
+            Result.retry()
         }
-
-        createNotificationChannel()
-
-        val now = System.currentTimeMillis()
-        val remaining = (startAtMillis - now).coerceAtLeast(0L)
-        val message = if (remaining == 0L) {
-            "Jadwal promo dimulai sekarang."
-        } else {
-            "Promo dijadwalkan mulai dalam ${formatRemaining(remaining)}."
-        }
-
-        val openAppIntent = Intent(applicationContext, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-        }
-        val pendingIntent = PendingIntent.getActivity(
-            applicationContext,
-            dealId.toInt(),
-            openAppIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-
-        val notification = NotificationCompat.Builder(applicationContext, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setContentTitle("Pengingat FlashDeal: $title")
-            .setContentText(message)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(message))
-            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-            .setAutoCancel(true)
-            .setContentIntent(pendingIntent)
-            .build()
-
-        NotificationManagerCompat.from(applicationContext)
-            .notify(dealId.toInt(), notification)
-
-        return Result.success()
     }
 
     private fun createNotificationChannel() {
