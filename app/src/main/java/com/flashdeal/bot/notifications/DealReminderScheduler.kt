@@ -13,8 +13,10 @@ class DealReminderScheduler(context: Context) {
     private val workManager = WorkManager.getInstance(context.applicationContext)
 
     fun schedule(deal: DealEntity, nowMillis: Long = System.currentTimeMillis()) {
-        cancel(deal.id)
-        if (!ReminderTiming.shouldSchedule(deal.startAtMillis, nowMillis)) return
+        if (!ReminderTiming.shouldSchedule(deal.startAtMillis, nowMillis)) {
+            cancel(deal.id)
+            return
+        }
 
         val input = Data.Builder()
             .putLong(DealReminderWorker.KEY_DEAL_ID, deal.id)
