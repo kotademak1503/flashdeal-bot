@@ -14,3 +14,6 @@ Analisis memakai aturan deterministik di perangkat. Tidak ada API AI eksternal, 
 
 ## Pengujian
 Unit test mencakup kondisi data kosong, prioritas jadwal terdekat, promo kurang dari 24 jam, deteksi URL duplikat, dan promo yang perlu ditinjau.
+
+## Catatan perbaikan CI
+Pengujian parser feed berjalan sebagai local JVM test. Dependensi `org.json:json` ditambahkan khusus pada konfigurasi test agar implementasi JSON nyata digunakan, bukan stub `org.json` dari mockable Android SDK.
