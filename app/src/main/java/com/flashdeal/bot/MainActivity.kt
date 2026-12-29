@@ -63,6 +63,7 @@ import com.flashdeal.bot.domain.DealValidation
 import com.flashdeal.bot.ui.DealViewModel
 import com.flashdeal.bot.ui.CountdownDisplay
 import com.flashdeal.bot.ui.OnlinePromoScreen
+import com.flashdeal.bot.ui.SmartAssistantScreen
 import android.widget.Toast
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -110,7 +111,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun FlashDealBotApp(dealViewModel: DealViewModel = viewModel()) {
     var selectedTab by remember { mutableIntStateOf(0) }
-    val tabs = listOf("Beranda", "Promo Saya", "Online", "Jadwal", "Pengaturan")
+    val tabs = listOf("Beranda", "Promo Saya", "Online", "Asisten", "Jadwal", "Pengaturan")
     val deals by dealViewModel.deals.collectAsState()
     val appContext = LocalContext.current
     var editingDeal by remember { mutableStateOf<DealEntity?>(null) }
@@ -135,7 +136,7 @@ private fun FlashDealBotApp(dealViewModel: DealViewModel = viewModel()) {
                         onClick = { selectedTab = index },
                         icon = {
                             Text(
-                                text = listOf("⌂", "％", "◎", "◷", "⚙")[index],
+                                text = listOf("⌂", "％", "◎", "✦", "◷", "⚙")[index],
                                 style = MaterialTheme.typography.titleLarge
                             )
                         },
@@ -160,7 +161,7 @@ private fun FlashDealBotApp(dealViewModel: DealViewModel = viewModel()) {
                 0 -> DashboardHome(
                     deals = deals,
                     onOpenDeals = { selectedTab = 1 },
-                    onOpenSchedule = { selectedTab = 3 }
+                    onOpenSchedule = { selectedTab = 4 }
                 )
                 1 -> DealsScreen(
                     deals = deals,
@@ -185,7 +186,8 @@ private fun FlashDealBotApp(dealViewModel: DealViewModel = viewModel()) {
                         ).show()
                     }
                 }
-                3 -> ScheduleScreen(deals)
+                3 -> SmartAssistantScreen(deals)
+                4 -> ScheduleScreen(deals)
                 else -> SettingsScreen()
             }
         }
@@ -405,7 +407,7 @@ private fun SettingsScreen() {
         Text("Pengaturan", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         SettingsRow("Penyimpanan promo", "Data promo disimpan secara lokal di perangkat menggunakan Room Database.")
         SettingsRow("Pengingat promo", "Notifikasi dijadwalkan 15 menit sebelum promo dimulai. Izinkan notifikasi saat diminta Android.")
-        SettingsRow("Tentang aplikasi", "FlashDeal Bot • Versi 0.6.0")
+        SettingsRow("Tentang aplikasi", "FlashDeal Bot • Versi 0.7.0")
     }
 }
 
