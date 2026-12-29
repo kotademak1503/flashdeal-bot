@@ -53,6 +53,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -61,6 +62,8 @@ import com.flashdeal.bot.data.DealEntity
 import com.flashdeal.bot.domain.DealValidation
 import com.flashdeal.bot.ui.DealViewModel
 import com.flashdeal.bot.ui.CountdownDisplay
+import com.flashdeal.bot.ui.OnlinePromoScreen
+import android.widget.Toast
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
@@ -107,8 +110,9 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun FlashDealBotApp(dealViewModel: DealViewModel = viewModel()) {
     var selectedTab by remember { mutableIntStateOf(0) }
-    val tabs = listOf("Beranda", "Promo", "Jadwal", "Pengaturan")
+    val tabs = listOf("Beranda", "Promo Saya", "Online", "Jadwal", "Pengaturan")
     val deals by dealViewModel.deals.collectAsState()
+    val appContext = LocalContext.current
     var editingDeal by remember { mutableStateOf<DealEntity?>(null) }
     var showCreateDialog by remember { mutableStateOf(false) }
 
@@ -131,7 +135,7 @@ private fun FlashDealBotApp(dealViewModel: DealViewModel = viewModel()) {
                         onClick = { selectedTab = index },
                         icon = {
                             Text(
-                                text = listOf("⌂", "％", "◷", "⚙")[index],
+                                text = listOf("⌂", "％", "◎", "◷", "⚙")[index],
                                 style = MaterialTheme.typography.titleLarge
                             )
                         },
@@ -156,7 +160,7 @@ private fun FlashDealBotApp(dealViewModel: DealViewModel = viewModel()) {
                 0 -> DashboardHome(
                     deals = deals,
                     onOpenDeals = { selectedTab = 1 },
-                    onOpenSchedule = { selectedTab = 2 }
+                    onOpenSchedule = { selectedTab = 3 }
                 )
                 1 -> DealsScreen(
                     deals = deals,
@@ -164,7 +168,24 @@ private fun FlashDealBotApp(dealViewModel: DealViewModel = viewModel()) {
                     onEdit = { editingDeal = it },
                     onDelete = dealViewModel::delete
                 )
-                2 -> ScheduleScreen(deals)
+                2 -> OnlinePromoScreen { promo ->
+                    dealViewModel.save(
+                        id = 0L,
+                        title = promo.title,
+                        store = promo.store,
+                        price = promo.price,
+                        url = promo.productUrl,
+                        schedule = DealValidation.formatSchedule(promo.startAtMillis),
+                        notes = "Disimpan dari feed promo online"
+                    ) { error ->
+                        Toast.makeText(
+                            appContext,
+                            error ?: "Promo berhasil disimpan",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
+                3 -> ScheduleScreen(deals)
                 else -> SettingsScreen()
             }
         }
@@ -374,7 +395,7 @@ private fun ScheduleScreen(deals: List<DealEntity>) {
                 items(deals.sortedBy { it.startAtMillis }, key = { it.id }) { DealCard(it) }
             }
         }
-        Text("Hitung mundur diperbarui otomatis setiap detik. Pengingat notifikasi akan ditambahkan pada fase berikutnya.", color = MutedText, style = MaterialTheme.typography.bodySmall)
+        Text("Hitung mundur diperbarui otomatis setiap detik. Pengingat lokal dijadwalkan 15 menit sebelum promo dimulai.", color = MutedText, style = MaterialTheme.typography.bodySmall)
     }
 }
 
@@ -384,7 +405,7 @@ private fun SettingsScreen() {
         Text("Pengaturan", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         SettingsRow("Penyimpanan promo", "Data promo disimpan secara lokal di perangkat menggunakan Room Database.")
         SettingsRow("Pengingat promo", "Notifikasi dijadwalkan 15 menit sebelum promo dimulai. Izinkan notifikasi saat diminta Android.")
-        SettingsRow("Tentang aplikasi", "FlashDeal Bot • Versi 0.5.0")
+        SettingsRow("Tentang aplikasi", "FlashDeal Bot • Versi 0.6.0")
     }
 }
 
