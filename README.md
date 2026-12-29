@@ -40,3 +40,4 @@ Artifact release CI belum ditandatangani. Untuk distribusi, siapkan keystore sen
 
 ## Versi
 - Fase 8: 0.8.0 (versionCode 8)
+- Fase 9: 0.9.0 (versionCode 9)
