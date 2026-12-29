@@ -2,7 +2,7 @@ name: Android CI
 
 on:
   push:
-    branches: [main, phase-1-foundation, phase-2-dashboard, phase-3-deal-management, phase-4-countdown-engine, phase-5-notifications, phase-6-online-integration]
+    branches: [main, phase-1-foundation, phase-2-dashboard, phase-3-deal-management, phase-4-countdown-engine, phase-5-notifications, phase-6-online-integration, phase-7-smart-assistant]
   pull_request:
     branches: [main, phase-1-foundation, phase-2-dashboard]
 
@@ -29,7 +29,7 @@ jobs:
           gradle-version: "8.13"
 
       - name: Build debug APK
-        run: gradle assembleDebug
+        run: gradle testDebugUnitTest assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
