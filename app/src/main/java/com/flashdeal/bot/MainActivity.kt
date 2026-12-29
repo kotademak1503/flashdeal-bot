@@ -161,7 +161,19 @@ private fun FlashDealBotApp(dealViewModel: DealViewModel = viewModel()) {
                 0 -> DashboardHome(
                     deals = deals,
                     onOpenDeals = { selectedTab = 1 },
-                    onOpenSchedule = { selectedTab = 4 }
+                    onOpenSchedule = { selectedTab = 4 },
+                    onShopeeConnect = {
+                        runCatching {
+                            appContext.startActivity(
+                                android.content.Intent(
+                                    android.content.Intent.ACTION_VIEW,
+                                    android.net.Uri.parse("https://shopee.co.id/")
+                                )
+                            )
+                        }.onFailure {
+                            Toast.makeText(appContext, "Tidak dapat membuka Shopee. Coba lagi.", Toast.LENGTH_SHORT).show()
+                        }
+                    }
                 )
                 1 -> DealsScreen(
                     deals = deals,
@@ -214,7 +226,8 @@ private fun FlashDealBotApp(dealViewModel: DealViewModel = viewModel()) {
 private fun DashboardHome(
     deals: List<DealEntity>,
     onOpenDeals: () -> Unit,
-    onOpenSchedule: () -> Unit
+    onOpenSchedule: () -> Unit,
+    onShopeeConnect: () -> Unit
 ) {
     val now = System.currentTimeMillis()
     val upcoming = deals.filter { it.startAtMillis >= now }.sortedBy { it.startAtMillis }
@@ -239,6 +252,8 @@ private fun DashboardHome(
                 ActionPill("Tambah promo", onOpenDeals)
             }
         }
+
+        ShopeeAccountCard(onConnect = onShopeeConnect)
 
         Text("Ringkasan", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
@@ -269,6 +284,30 @@ private fun DashboardHome(
                     Text("Lihat semua promo berdasarkan waktu.", color = MutedText, style = MaterialTheme.typography.bodySmall)
                 }
                 Text("›", color = DealAmber, style = MaterialTheme.typography.headlineMedium)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ShopeeAccountCard(onConnect: () -> Unit) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        shape = RoundedCornerShape(18.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text("Akun Shopee", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+            Text(
+                "Buka Shopee untuk masuk menggunakan akun pembeli kamu. Login dan transaksi tetap dilakukan di aplikasi atau situs resmi Shopee.",
+                color = MutedText,
+                style = MaterialTheme.typography.bodySmall
+            )
+            Button(onClick = onConnect, modifier = Modifier.fillMaxWidth()) {
+                Text("Hubungkan Shopee")
             }
         }
     }
@@ -370,8 +409,12 @@ private fun DealCard(
             Text("Mulai: ${DealValidation.formatSchedule(deal.startAtMillis)}", color = MutedText, style = MaterialTheme.typography.labelSmall)
             CountdownDisplay(startAtMillis = deal.startAtMillis)
             if (deal.notes.isNotBlank()) Text(deal.notes, color = MutedText, style = MaterialTheme.typography.bodySmall)
+            val isShopeeLink = runCatching {
+                val host = android.net.Uri.parse(deal.productUrl).host?.lowercase().orEmpty()
+                host == "shopee.co.id" || host.endsWith(".shopee.co.id") || host == "shope.ee"
+            }.getOrDefault(false)
             Text(
-                "Buka tautan produk",
+                if (isShopeeLink) "Buka di Shopee" else "Buka tautan produk",
                 color = DealAmber,
                 style = MaterialTheme.typography.labelMedium,
                 modifier = Modifier.clickable { runCatching { uriHandler.openUri(deal.productUrl) } }
