@@ -255,11 +255,6 @@ private fun DashboardHome(
 
         ShopeeAccountCard(onConnect = onShopeeConnect)
 
-        Text("Ringkasan"
-                ActionPill("Tambah promo", onOpenDeals)
-            }
-        }
-
         Text("Ringkasan", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
             SummaryCard("Promo tersimpan", deals.size.toString(), Modifier.weight(1f))
