@@ -188,7 +188,7 @@ private fun FlashDealBotApp(dealViewModel: DealViewModel = viewModel()) {
                 }
                 3 -> SmartAssistantScreen(deals)
                 4 -> ScheduleScreen(deals)
-                else -> SettingsScreen()
+                else -> SettingsScreen(appContext)
             }
         }
     }
@@ -218,7 +218,7 @@ private fun DashboardHome(
 ) {
     val now = System.currentTimeMillis()
     val upcoming = deals.filter { it.startAtMillis >= now }.sortedBy { it.startAtMillis }
-    val finished = deals.size - upcoming.size
+    val started = deals.count { it.startAtMillis < now }
 
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -244,7 +244,7 @@ private fun DashboardHome(
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
             SummaryCard("Promo tersimpan", deals.size.toString(), Modifier.weight(1f))
             SummaryCard("Akan datang", upcoming.size.toString(), Modifier.weight(1f))
-            SummaryCard("Selesai", finished.toString(), Modifier.weight(1f))
+            SummaryCard("Sudah dimulai", started.toString(), Modifier.weight(1f))
         }
 
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
@@ -402,11 +402,17 @@ private fun ScheduleScreen(deals: List<DealEntity>) {
 }
 
 @Composable
-private fun SettingsScreen() {
+private fun SettingsScreen(context: android.content.Context) {
     Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("Pengaturan", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         SettingsRow("Penyimpanan promo", "Data promo disimpan secara lokal di perangkat menggunakan Room Database.")
-        SettingsRow("Pengingat promo", "Notifikasi dijadwalkan 15 menit sebelum promo dimulai. Izinkan notifikasi saat diminta Android.")
+        SettingsRow("Pengingat promo", "Notifikasi dijadwalkan 15 menit sebelum promo dimulai. Jika izin ditolak, aktifkan melalui pengaturan Android.")
+        androidx.compose.material3.Button(onClick = {
+            val intent = android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)
+            }
+            runCatching { context.startActivity(intent) }
+        }) { Text("Buka pengaturan notifikasi") }
         SettingsRow("Tentang aplikasi", "FlashDeal Bot • Versi 0.8.0")
     }
 }
