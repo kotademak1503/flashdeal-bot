@@ -1,6 +1,11 @@
 package com.flashdeal.bot
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.clickable
@@ -64,8 +69,12 @@ private val DealAmber = Color(0xFFFFB74D)
 private val MutedText = Color(0xFFB0B0B0)
 
 class MainActivity : ComponentActivity() {
+    private val notificationPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        requestNotificationPermissionIfNeeded()
         setContent {
             MaterialTheme(
                 colorScheme = darkColorScheme(
@@ -79,6 +88,19 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+    private fun requestNotificationPermissionIfNeeded() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) ==
+            PackageManager.PERMISSION_GRANTED
+        ) return
+
+        val preferences = getSharedPreferences("flashdeal_settings", MODE_PRIVATE)
+        if (!preferences.getBoolean("notification_permission_requested", false)) {
+            preferences.edit().putBoolean("notification_permission_requested", true).apply()
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -361,8 +383,8 @@ private fun SettingsScreen() {
     Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("Pengaturan", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         SettingsRow("Penyimpanan promo", "Data promo disimpan secara lokal di perangkat menggunakan Room Database.")
-        SettingsRow("Sumber promo", "Tambahkan tautan produk dari marketplace yang kamu gunakan.")
-        SettingsRow("Tentang aplikasi", "FlashDeal Bot • Versi 0.3.0")
+        SettingsRow("Pengingat promo", "Notifikasi dijadwalkan 15 menit sebelum promo dimulai. Izinkan notifikasi saat diminta Android.")
+        SettingsRow("Tentang aplikasi", "FlashDeal Bot • Versi 0.5.0")
     }
 }
 

@@ -7,12 +7,14 @@ import com.flashdeal.bot.data.DealDatabase
 import com.flashdeal.bot.data.DealEntity
 import com.flashdeal.bot.data.DealRepository
 import com.flashdeal.bot.domain.DealValidation
+import com.flashdeal.bot.notifications.DealReminderScheduler
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 class DealViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = DealRepository(DealDatabase.getInstance(application).dealDao())
+    private val reminderScheduler = DealReminderScheduler(application)
     val deals = repository.deals.stateIn(
         viewModelScope,
         SharingStarted.WhileSubscribed(5_000),
@@ -47,13 +49,17 @@ class DealViewModel(application: Application) : AndroidViewModel(application) {
                     notes = notes.trim(),
                     createdAtMillis = old?.createdAtMillis ?: System.currentTimeMillis()
                 )
-                repository.save(deal)
+                val savedId = repository.save(deal)
+                reminderScheduler.schedule(deal.copy(id = savedId))
             }.onSuccess { onResult(null) }
                 .onFailure { onResult("Promo gagal disimpan: ${it.message ?: "kesalahan tidak diketahui"}") }
         }
     }
 
     fun delete(deal: DealEntity) {
-        viewModelScope.launch { repository.delete(deal) }
+        viewModelScope.launch {
+            reminderScheduler.cancel(deal.id)
+            repository.delete(deal)
+        }
     }
 }
