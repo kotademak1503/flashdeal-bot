@@ -413,7 +413,7 @@ private fun SettingsScreen(context: android.content.Context) {
             }
             runCatching { context.startActivity(intent) }
         }) { Text("Buka pengaturan notifikasi") }
-        SettingsRow("Tentang aplikasi", "FlashDeal Bot • Versi 0.8.0")
+        SettingsRow("Tentang aplikasi", "FlashDeal Bot • Versi 0.9.0")
     }
 }
 
