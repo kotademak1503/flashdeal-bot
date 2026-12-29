@@ -24,18 +24,12 @@ object SmartAssistantEngine {
         }
 
         val insights = mutableListOf<DealInsight>()
-        val upcoming = deals
-            .filter { it.startAtMillis > nowMillis }
-            .sortedBy { it.startAtMillis }
-
+        val upcoming = deals.filter { it.startAtMillis > nowMillis }.sortedBy { it.startAtMillis }
         val next = upcoming.firstOrNull()
         if (next != null) {
             val hours = ((next.startAtMillis - nowMillis) / (60 * 60 * 1_000L)).coerceAtLeast(0L)
-            val timing = if (hours < 1L) {
-                "Promo berikutnya segera dimulai."
-            } else {
-                "Promo berikutnya dimulai sekitar $hours jam lagi."
-            }
+            val timing = if (hours < 1L) "Promo berikutnya segera dimulai."
+                else "Promo berikutnya dimulai sekitar $hours jam lagi."
             insights += DealInsight(
                 title = "Prioritas berikutnya: ${next.title}",
                 message = "$timing Pastikan jadwal dan pengingatnya sudah benar.",
@@ -60,28 +54,24 @@ object SmartAssistantEngine {
                 )
             }
 
-        val duplicates = deals
-            .filter { it.productUrl.isNotBlank() }
+        deals.filter { it.productUrl.isNotBlank() }
             .groupBy { normalizeUrl(it.productUrl) }
-            .values
-            .filter { it.size > 1 }
-
-        duplicates.forEach { group ->
-            val first = group.first()
-            insights += DealInsight(
-                title = "Kemungkinan promo duplikat",
-                message = "${group.size} catatan memakai tautan produk yang sama. Periksa daftar promo agar tidak memantau item yang sama berulang.",
-                relatedDealId = first.id,
-                actionLabel = "Periksa duplikat"
-            )
-        }
+            .values.filter { it.size > 1 }
+            .forEach { group ->
+                val first = group.first()
+                insights += DealInsight(
+                    title = "Kemungkinan promo duplikat",
+                    message = "${group.size} catatan memakai tautan produk yang sama. Periksa daftar promo agar tidak memantau item yang sama berulang.",
+                    relatedDealId = first.id,
+                    actionLabel = "Periksa duplikat"
+                )
+            }
 
         val mostFrequentStore = deals
             .map { it.store.trim().ifBlank { "Toko tidak diketahui" } }
             .groupingBy { it }
             .eachCount()
             .maxByOrNull { it.value }
-
         if (mostFrequentStore != null && mostFrequentStore.value >= 2) {
             insights += DealInsight(
                 title = "Toko yang paling sering dipantau: ${mostFrequentStore.key}",
@@ -96,12 +86,20 @@ object SmartAssistantEngine {
                 message = "Promo yang sudah melewati waktu mulai belum tentu berakhir. Periksa halaman toko untuk memastikan statusnya sebelum menghapus atau memperbarui jadwal."
             )
         }
-
         return insights
     }
 
     private fun normalizeUrl(value: String): String = runCatching {
         val uri = URI(value.trim()).normalize()
-        "${uri.scheme.orEmpty().lowercase()}://${uri.host.orEmpty().lowercase()}${uri.rawPath.orEmpty().trimEnd('/')}"
+        val scheme = uri.scheme.orEmpty().lowercase()
+        val host = uri.host.orEmpty().lowercase()
+        val port = if ((scheme == "https" && uri.port == 443) ||
+            (scheme == "http" && uri.port == 80)) -1 else uri.port
+        buildString {
+            append(scheme).append("://").append(host)
+            if (port >= 0) append(":").append(port)
+            append(uri.rawPath.orEmpty().trimEnd('/'))
+            uri.rawQuery?.let { append("?").append(it) }
+        }
     }.getOrElse { value.trim().lowercase().trimEnd('/') }
 }

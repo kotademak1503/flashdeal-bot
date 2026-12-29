@@ -1,6 +1,7 @@
 package com.flashdeal.bot.ui
 
 import android.app.Application
+import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.flashdeal.bot.data.DealDatabase
@@ -37,8 +38,8 @@ class DealViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
         viewModelScope.launch {
-            runCatching {
-                val old = if (id == 0L) null else deals.value.firstOrNull { it.id == id }
+            try {
+                val old = if (id == 0L) null else repository.findById(id)
                 val deal = DealEntity(
                     id = id,
                     title = title.trim(),
@@ -50,16 +51,31 @@ class DealViewModel(application: Application) : AndroidViewModel(application) {
                     createdAtMillis = old?.createdAtMillis ?: System.currentTimeMillis()
                 )
                 val savedId = repository.save(deal)
-                reminderScheduler.schedule(deal.copy(id = savedId))
-            }.onSuccess { onResult(null) }
-                .onFailure { onResult("Promo gagal disimpan: ${it.message ?: "kesalahan tidak diketahui"}") }
+                // The database is authoritative. A WorkManager failure must not tell
+                // the user that a successfully saved promo was lost.
+                runCatching { reminderScheduler.schedule(deal.copy(id = savedId)) }
+                    .onFailure { Log.e(TAG, "Promo tersimpan tetapi pengingat gagal dijadwalkan.", it) }
+                onResult(null)
+            } catch (error: Exception) {
+                Log.e(TAG, "Gagal menyimpan promo.", error)
+                onResult("Promo gagal disimpan: ${error.message ?: "kesalahan tidak diketahui"}")
+            }
         }
     }
 
     fun delete(deal: DealEntity) {
         viewModelScope.launch {
-            reminderScheduler.cancel(deal.id)
-            repository.delete(deal)
+            try {
+                repository.delete(deal)
+                runCatching { reminderScheduler.cancel(deal.id) }
+                    .onFailure { Log.e(TAG, "Promo terhapus tetapi pembatalan pengingat gagal.", it) }
+            } catch (error: Exception) {
+                Log.e(TAG, "Gagal menghapus promo.", error)
+            }
         }
+    }
+
+    companion object {
+        private const val TAG = "DealViewModel"
     }
 }

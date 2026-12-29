@@ -2,6 +2,7 @@ package com.flashdeal.bot.domain
 
 import com.flashdeal.bot.data.DealEntity
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -63,6 +64,19 @@ class SmartAssistantEngineTest {
             now
         )
         assertTrue(insights.any { it.title.contains("duplikat") })
+    }
+
+    @Test
+    fun doesNotTreatDifferentProductQueryParametersAsDuplicates() {
+        val now = 1_000L
+        val insights = SmartAssistantEngine.analyze(
+            listOf(
+                deal(1, "Item A", url = "https://shop.example/product?id=1", start = now + 100_000L),
+                deal(2, "Item B", url = "https://shop.example/product?id=2", start = now + 200_000L)
+            ),
+            now
+        )
+        assertFalse(insights.any { it.title.contains("duplikat") })
     }
 
     @Test

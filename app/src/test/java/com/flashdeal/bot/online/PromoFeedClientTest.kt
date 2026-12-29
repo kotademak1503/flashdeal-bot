@@ -28,9 +28,34 @@ class PromoFeedClientTest {
     }
 
     @Test
+    fun fallsBackToProductUrlWhenUrlIsBlank() {
+        val promos = client.parse(
+            """[{"title":"Keyboard","url":"","productUrl":"https://example.com/keyboard","startAtMillis":1800000000000}]"""
+        )
+        assertEquals(1, promos.size)
+        assertEquals("https://example.com/keyboard", promos.first().productUrl)
+    }
+
+    @Test
+    fun makesDuplicateFeedIdsUnique() {
+        val promos = client.parse(
+            """[
+              {"id":"same","title":"One","url":"https://example.com/1","startAtMillis":1800000000000},
+              {"id":"same","title":"Two","url":"https://example.com/2","startAtMillis":1800000000000}
+            ]"""
+        )
+        assertEquals(2, promos.size)
+        assertTrue(promos[0].id != promos[1].id)
+    }
+
+    @Test
     fun ignoresItemsWithoutHttpsUrlOrStartTime() {
         val promos = client.parse(
-            """[{"title":"Invalid URL","url":"http://example.com","startAtMillis":1800000000000},{"title":"No time","url":"https://example.com/no-time"}]"""
+            """[
+              {"title":"Invalid URL","url":"http://example.com","startAtMillis":1800000000000},
+              {"title":"No time","url":"https://example.com/no-time"},
+              {"title":"Credentials","url":"https://user:pass@example.com/item","startAtMillis":1800000000000}
+            ]"""
         )
         assertTrue(promos.isEmpty())
     }
@@ -38,5 +63,10 @@ class PromoFeedClientTest {
     @Test(expected = IllegalArgumentException::class)
     fun rejectsUnknownFeedShape() {
         client.parse("""{"products":[]}""")
+    }
+
+    @Test(expected = org.json.JSONException::class)
+    fun rejectsMalformedJson() {
+        client.parse("""{"items":[}""")
     }
 }
