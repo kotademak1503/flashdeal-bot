@@ -2,9 +2,9 @@ name: Android CI
 
 on:
   push:
-    branches: [main, phase-1-foundation, phase-2-dashboard]
+    branches: [main, phase-1-foundation, phase-2-dashboard, phase-3-deal-management]
   pull_request:
-    branches: [main, phase-1-foundation]
+    branches: [main, phase-1-foundation, phase-2-dashboard]
 
 permissions:
   contents: read
