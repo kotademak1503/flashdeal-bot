@@ -390,8 +390,12 @@ private fun DealCard(
             Text("Mulai: ${DealValidation.formatSchedule(deal.startAtMillis)}", color = MutedText, style = MaterialTheme.typography.labelSmall)
             CountdownDisplay(startAtMillis = deal.startAtMillis)
             if (deal.notes.isNotBlank()) Text(deal.notes, color = MutedText, style = MaterialTheme.typography.bodySmall)
+            val isShopeeLink = runCatching {
+                val host = android.net.Uri.parse(deal.productUrl).host?.lowercase().orEmpty()
+                host == "shopee.co.id" || host.endsWith(".shopee.co.id") || host == "shope.ee"
+            }.getOrDefault(false)
             Text(
-                "Buka tautan produk",
+                if (isShopeeLink) "Buka di Shopee" else "Buka tautan produk",
                 color = DealAmber,
                 style = MaterialTheme.typography.labelMedium,
                 modifier = Modifier.clickable { runCatching { uriHandler.openUri(deal.productUrl) } }
