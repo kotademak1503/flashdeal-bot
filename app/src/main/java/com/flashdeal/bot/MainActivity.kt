@@ -3,7 +3,6 @@ package com.flashdeal.bot
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -20,27 +19,44 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.flashdeal.bot.data.DealEntity
+import com.flashdeal.bot.domain.DealValidation
+import com.flashdeal.bot.ui.DealViewModel
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
 
 private val DealOrange = Color(0xFFFF6D00)
 private val DealAmber = Color(0xFFFFB74D)
@@ -64,25 +80,14 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private data class SampleDeal(
-    val title: String,
-    val store: String,
-    val price: String,
-    val schedule: String,
-    val tag: String
-)
-
-private val sampleDeals = listOf(
-    SampleDeal("Promo Gadget Pilihan", "Contoh • Marketplace", "Harga promo", "Hari ini, 20.00", "SEGERA"),
-    SampleDeal("Perlengkapan Rumah", "Contoh • Marketplace", "Harga promo", "Besok, 10.00", "TERJADWAL"),
-    SampleDeal("Aksesori Harian", "Contoh • Marketplace", "Harga promo", "Besok, 21.00", "TERJADWAL")
-)
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun FlashDealBotApp() {
+private fun FlashDealBotApp(dealViewModel: DealViewModel = viewModel()) {
     var selectedTab by remember { mutableIntStateOf(0) }
     val tabs = listOf("Beranda", "Promo", "Jadwal", "Pengaturan")
+    val deals by dealViewModel.deals.collectAsState()
+    var editingDeal by remember { mutableStateOf<DealEntity?>(null) }
+    var showCreateDialog by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -111,31 +116,66 @@ private fun FlashDealBotApp() {
                     )
                 }
             }
+        },
+        floatingActionButton = {
+            if (selectedTab == 1) {
+                FloatingActionButton(onClick = { editingDeal = null; showCreateDialog = true }) {
+                    Text("+", style = MaterialTheme.typography.headlineMedium)
+                }
+            }
         }
     ) { padding ->
         Surface(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding),
+            modifier = Modifier.fillMaxSize().padding(padding),
             color = MaterialTheme.colorScheme.background
         ) {
             when (selectedTab) {
-                0 -> DashboardHome(onOpenDeals = { selectedTab = 1 }, onOpenSchedule = { selectedTab = 2 })
-                1 -> DealsScreen()
-                2 -> ScheduleScreen()
+                0 -> DashboardHome(
+                    deals = deals,
+                    onOpenDeals = { selectedTab = 1 },
+                    onOpenSchedule = { selectedTab = 2 }
+                )
+                1 -> DealsScreen(
+                    deals = deals,
+                    onAdd = { editingDeal = null; showCreateDialog = true },
+                    onEdit = { editingDeal = it },
+                    onDelete = dealViewModel::delete
+                )
+                2 -> ScheduleScreen(deals)
                 else -> SettingsScreen()
             }
         }
     }
+
+    if (showCreateDialog || editingDeal != null) {
+        DealFormDialog(
+            deal = editingDeal,
+            onDismiss = { showCreateDialog = false; editingDeal = null },
+            onSave = { id, title, store, price, url, schedule, notes, result ->
+                dealViewModel.save(id, title, store, price, url, schedule, notes) { error ->
+                    result(error)
+                    if (error == null) {
+                        showCreateDialog = false
+                        editingDeal = null
+                    }
+                }
+            }
+        )
+    }
 }
 
 @Composable
-private fun DashboardHome(onOpenDeals: () -> Unit, onOpenSchedule: () -> Unit) {
+private fun DashboardHome(
+    deals: List<DealEntity>,
+    onOpenDeals: () -> Unit,
+    onOpenSchedule: () -> Unit
+) {
+    val now = System.currentTimeMillis()
+    val upcoming = deals.filter { it.startAtMillis >= now }.sortedBy { it.startAtMillis }
+    val finished = deals.size - upcoming.size
+
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp),
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Card(
@@ -150,22 +190,26 @@ private fun DashboardHome(onOpenDeals: () -> Unit, onOpenSchedule: () -> Unit) {
                 Spacer(Modifier.height(8.dp))
                 Text("Simpan tautan produk dan siapkan pengingat sebelum promo dimulai.", color = MutedText)
                 Spacer(Modifier.height(16.dp))
-                ActionPill("Lihat daftar promo", onOpenDeals)
+                ActionPill("Tambah promo", onOpenDeals)
             }
         }
 
         Text("Ringkasan", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-            SummaryCard("Promo tersimpan", "3", Modifier.weight(1f))
-            SummaryCard("Akan datang", "2", Modifier.weight(1f))
-            SummaryCard("Selesai", "0", Modifier.weight(1f))
+            SummaryCard("Promo tersimpan", deals.size.toString(), Modifier.weight(1f))
+            SummaryCard("Akan datang", upcoming.size.toString(), Modifier.weight(1f))
+            SummaryCard("Selesai", finished.toString(), Modifier.weight(1f))
         }
 
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             Text("Promo berikutnya", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             Text("Lihat semua", color = DealAmber, modifier = Modifier.clickable(onClick = onOpenDeals))
         }
-        sampleDeals.take(2).forEach { DealCard(it) }
+        if (upcoming.isEmpty()) {
+            EmptyState("Belum ada promo mendatang", "Tambahkan promo dan atur jadwalnya.")
+        } else {
+            upcoming.take(3).forEach { DealCard(it) }
+        }
 
         Card(
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -175,13 +219,12 @@ private fun DashboardHome(onOpenDeals: () -> Unit, onOpenSchedule: () -> Unit) {
                 Text("◷", color = DealAmber, style = MaterialTheme.typography.headlineMedium)
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("Jadwal pengingat", fontWeight = FontWeight.Bold)
-                    Text("Atur waktu agar tidak melewatkan promo.", color = MutedText, style = MaterialTheme.typography.bodySmall)
+                    Text("Jadwal promo", fontWeight = FontWeight.Bold)
+                    Text("Lihat semua promo berdasarkan waktu.", color = MutedText, style = MaterialTheme.typography.bodySmall)
                 }
                 Text("›", color = DealAmber, style = MaterialTheme.typography.headlineMedium)
             }
         }
-        Text("Data promo yang tampil saat ini hanya contoh antarmuka, belum berasal dari marketplace.", color = MutedText, style = MaterialTheme.typography.bodySmall)
     }
 }
 
@@ -197,63 +240,117 @@ private fun SummaryCard(title: String, value: String, modifier: Modifier = Modif
 
 @Composable
 private fun ActionPill(label: String, onClick: () -> Unit) {
-    Surface(
-        color = DealOrange,
-        shape = RoundedCornerShape(50),
-        modifier = Modifier.clickable(onClick = onClick)
-    ) {
+    Surface(color = DealOrange, shape = RoundedCornerShape(50), modifier = Modifier.clickable(onClick = onClick)) {
         Text(label, color = Color.White, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 18.dp, vertical = 11.dp))
     }
 }
 
 @Composable
-private fun DealCard(deal: SampleDeal) {
+private fun DealsScreen(
+    deals: List<DealEntity>,
+    onAdd: () -> Unit,
+    onEdit: (DealEntity) -> Unit,
+    onDelete: (DealEntity) -> Unit
+) {
+    var pendingDelete by remember { mutableStateOf<DealEntity?>(null) }
+    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text("Daftar Promo", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Text("${deals.size} promo tersimpan di perangkat", color = MutedText, style = MaterialTheme.typography.bodySmall)
+            }
+            Button(onClick = onAdd) { Text("Tambah") }
+        }
+        if (deals.isEmpty()) {
+            EmptyState("Belum ada promo", "Tekan Tambah untuk menyimpan promo pertamamu.")
+        } else {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxSize()) {
+                items(deals, key = { it.id }) { deal ->
+                    DealCard(
+                        deal = deal,
+                        showActions = true,
+                        onEdit = { onEdit(deal) },
+                        onDelete = { pendingDelete = deal }
+                    )
+                }
+            }
+        }
+    }
+    pendingDelete?.let { deal ->
+        AlertDialog(
+            onDismissRequest = { pendingDelete = null },
+            title = { Text("Hapus promo?") },
+            text = { Text("Promo '${deal.title}' akan dihapus dari perangkat.") },
+            confirmButton = {
+                TextButton(onClick = { onDelete(deal); pendingDelete = null }) { Text("Hapus") }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDelete = null }) { Text("Batal") }
+            }
+        )
+    }
+}
+
+@Composable
+private fun DealCard(
+    deal: DealEntity,
+    showActions: Boolean = false,
+    onEdit: () -> Unit = {},
+    onDelete: () -> Unit = {}
+) {
+    val uriHandler = LocalUriHandler.current
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         shape = RoundedCornerShape(18.dp)
     ) {
-        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Surface(color = Color(0xFF382719), shape = RoundedCornerShape(14.dp), modifier = Modifier.size(58.dp)) {
-                BoxPlaceholder()
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Surface(color = Color(0xFF382719), shape = RoundedCornerShape(12.dp), modifier = Modifier.size(46.dp)) {
+                    androidx.compose.foundation.layout.Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text("％", color = DealAmber, style = MaterialTheme.typography.headlineMedium)
+                    }
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(deal.title, fontWeight = FontWeight.SemiBold)
+                    Text(deal.store, color = MutedText, style = MaterialTheme.typography.bodySmall)
+                    Text(deal.price, color = DealAmber, fontWeight = FontWeight.Bold)
+                }
             }
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(deal.title, fontWeight = FontWeight.SemiBold)
-                Text(deal.store, color = MutedText, style = MaterialTheme.typography.bodySmall)
-                Text(deal.price, color = DealAmber, fontWeight = FontWeight.Bold)
-                Text(deal.schedule, color = MutedText, style = MaterialTheme.typography.labelSmall)
+            Text("Mulai: ${DealValidation.formatSchedule(deal.startAtMillis)}", color = MutedText, style = MaterialTheme.typography.labelSmall)
+            if (deal.notes.isNotBlank()) Text(deal.notes, color = MutedText, style = MaterialTheme.typography.bodySmall)
+            Text(
+                "Buka tautan produk",
+                color = DealAmber,
+                style = MaterialTheme.typography.labelMedium,
+                modifier = Modifier.clickable { runCatching { uriHandler.openUri(deal.productUrl) } }
+            )
+            if (showActions) {
+                Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
+                    TextButton(onClick = onEdit) { Text("Edit") }
+                    TextButton(onClick = onDelete) { Text("Hapus", color = Color(0xFFFF8A80)) }
+                }
             }
-            Text(deal.tag, color = DealAmber, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
         }
     }
 }
 
 @Composable
-private fun BoxPlaceholder() {
-    androidx.compose.foundation.layout.Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Text("％", color = DealAmber, style = MaterialTheme.typography.headlineMedium)
-    }
-}
-
-@Composable
-private fun DealsScreen() {
+private fun ScheduleScreen(deals: List<DealEntity>) {
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Daftar Promo", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-        Text("Contoh tampilan daftar. Fitur tambah, edit, dan hapus promo akan dibuat pada fase berikutnya.", color = MutedText)
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            items(sampleDeals) { DealCard(it) }
-        }
-    }
-}
-
-@Composable
-private fun ScheduleScreen() {
-    Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Jadwal Promo", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-        Text("Agenda promo yang sudah disimpan akan ditampilkan di sini.", color = MutedText)
-        sampleDeals.forEach { DealCard(it) }
-        Text("Countdown dan notifikasi otomatis belum aktif; akan dikerjakan pada fase khusus.", color = MutedText, style = MaterialTheme.typography.bodySmall)
+        if (deals.isEmpty()) {
+            EmptyState("Jadwal masih kosong", "Promo yang kamu simpan akan muncul di sini.")
+        } else {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                items(deals.sortedBy { it.startAtMillis }, key = { it.id }) { DealCard(it) }
+            }
+        }
+        Text("Countdown dan notifikasi otomatis akan diaktifkan pada fase berikutnya.", color = MutedText, style = MaterialTheme.typography.bodySmall)
     }
 }
 
@@ -261,9 +358,9 @@ private fun ScheduleScreen() {
 private fun SettingsScreen() {
     Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("Pengaturan", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-        SettingsRow("Notifikasi promo", "Pengaturan izin dan pengingat akan ditambahkan.")
-        SettingsRow("Sumber promo", "Integrasi sumber resmi akan dibahas pada fase integrasi.")
-        SettingsRow("Tentang aplikasi", "FlashDeal Bot • Versi 0.2.0")
+        SettingsRow("Penyimpanan promo", "Data promo disimpan secara lokal di perangkat menggunakan Room Database.")
+        SettingsRow("Sumber promo", "Tambahkan tautan produk dari marketplace yang kamu gunakan.")
+        SettingsRow("Tentang aplikasi", "FlashDeal Bot • Versi 0.3.0")
     }
 }
 
@@ -276,4 +373,74 @@ private fun SettingsRow(title: String, description: String) {
             Text(description, color = MutedText, style = MaterialTheme.typography.bodySmall)
         }
     }
+}
+
+@Composable
+private fun EmptyState(title: String, description: String) {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 36.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text("％", color = DealAmber, style = MaterialTheme.typography.displaySmall)
+        Text(title, fontWeight = FontWeight.Bold)
+        Text(description, color = MutedText, style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+@Composable
+private fun DealFormDialog(
+    deal: DealEntity?,
+    onDismiss: () -> Unit,
+    onSave: (
+        Long, String, String, String, String, String, String, ((String?) -> Unit) -> Unit
+    ) -> Unit
+) {
+    val initialSchedule = remember(deal?.id) {
+        deal?.let { DealValidation.formatSchedule(it.startAtMillis) }
+            ?: LocalDateTime.now().plusHours(1).format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"))
+    }
+    var title by remember(deal?.id) { mutableStateOf(deal?.title.orEmpty()) }
+    var store by remember(deal?.id) { mutableStateOf(deal?.store.orEmpty()) }
+    var price by remember(deal?.id) { mutableStateOf(deal?.price.orEmpty()) }
+    var url by remember(deal?.id) { mutableStateOf(deal?.productUrl.orEmpty()) }
+    var schedule by remember(deal?.id) { mutableStateOf(initialSchedule) }
+    var notes by remember(deal?.id) { mutableStateOf(deal?.notes.orEmpty()) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var saving by remember { mutableStateOf(false) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(if (deal == null) "Tambah Promo" else "Edit Promo") },
+        text = {
+            Column(
+                modifier = Modifier.fillMaxWidth().height(480.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                OutlinedTextField(title, { title = it }, label = { Text("Nama produk *") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(store, { store = it }, label = { Text("Toko / marketplace") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(price, { price = it }, label = { Text("Harga promo *") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(url, { url = it }, label = { Text("Tautan produk *") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(schedule, { schedule = it }, label = { Text("Waktu mulai *") }, singleLine = true, supportingText = { Text("Format: 2027-01-15 20:30") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(notes, { notes = it }, label = { Text("Catatan (opsional)") }, minLines = 2, modifier = Modifier.fillMaxWidth())
+                error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+            }
+        },
+        confirmButton = {
+            Button(
+                enabled = !saving,
+                onClick = {
+                    saving = true
+                    onSave(
+                        deal?.id ?: 0L, title, store, price, url, schedule, notes
+                    ) { message ->
+                        saving = false
+                        error = message
+                    }
+                }
+            ) { Text(if (saving) "Menyimpan..." else "Simpan") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Batal") }
+        }
+    )
 }
