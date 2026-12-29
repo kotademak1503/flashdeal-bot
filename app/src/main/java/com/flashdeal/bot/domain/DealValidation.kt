@@ -6,7 +6,7 @@ import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
 
 object DealValidation {
-    private val formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
+    private val formatter = DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm")
 
     fun validate(title: String, price: String, url: String, schedule: String): String? {
         if (title.isBlank()) return "Nama produk wajib diisi."
