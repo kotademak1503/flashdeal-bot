@@ -407,7 +407,7 @@ private fun SettingsScreen() {
         Text("Pengaturan", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         SettingsRow("Penyimpanan promo", "Data promo disimpan secara lokal di perangkat menggunakan Room Database.")
         SettingsRow("Pengingat promo", "Notifikasi dijadwalkan 15 menit sebelum promo dimulai. Izinkan notifikasi saat diminta Android.")
-        SettingsRow("Tentang aplikasi", "FlashDeal Bot • Versi 0.7.0")
+        SettingsRow("Tentang aplikasi", "FlashDeal Bot • Versi 0.8.0")
     }
 }
 

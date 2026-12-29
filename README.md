@@ -1,2 +1,42 @@
-# flashdeal-bot
-FlashDeal Bot - Aplikasi Android untuk mengatur jadwal flash sale, countdown promo, menyimpan tautan produk Shopee, dan memberikan pengingat otomatis sebelum promo dimulai.
+# FlashDeal Bot
+
+Aplikasi Android untuk menyimpan jadwal promo, menghitung mundur waktu mulai, mengatur pengingat lokal, membaca feed promo JSON HTTPS, dan memberi insight sederhana atas daftar promo.
+
+## Fitur
+- Dashboard ringkasan promo.
+- CRUD promo lokal dengan Room.
+- Countdown otomatis menuju waktu mulai.
+- Pengingat lokal terjadwal 15 menit sebelum promo (WorkManager; waktu dapat bergeser mengikuti kebijakan baterai Android).
+- Koneksi ke feed promo JSON HTTPS generik.
+- Smart Deal Assistant berbasis aturan lokal: prioritas promo terdekat, peringatan 24 jam, deteksi tautan duplikat, ringkasan toko, dan pengingat untuk meninjau promo.
+- Tema gelap dan ikon aplikasi FlashDeal.
+
+## Persyaratan teknis
+- Android 8.0 (API 26) atau lebih baru.
+- Compile/target SDK 36.
+- Kotlin, Jetpack Compose, Material 3, Room, WorkManager.
+- JDK 17 dan Gradle 8.13 untuk build CI.
+
+## Build dari GitHub Actions
+Workflow Android CI menjalankan unit test, Android lint, debug APK, dan release APK:
+1. Buka tab **Actions**.
+2. Pilih workflow **Android CI**.
+3. Jalankan atau buka run terbaru pada branch pengembangan.
+4. Unduh artifact **FlashDealBot-debug** untuk APK pengujian yang dapat dipasang.
+5. Unduh **FlashDealBot-release-unsigned** untuk kandidat release yang masih membutuhkan signing.
+
+## Konfigurasi feed online
+Pada tab Online, masukkan URL endpoint JSON melalui HTTPS. Feed mendukung array JSON atau object dengan key `deals`, `items`, atau `data`. Ini adalah konektor generik, bukan integrasi resmi bawaan Shopee/Tokopedia. Integrasi marketplace membutuhkan API resmi dan izin/credential dari penyedia terkait. Aplikasi tidak melakukan scraping halaman marketplace.
+
+## Privasi dan batasan
+- Daftar promo dan analisis Smart Assistant disimpan/diproses lokal.
+- URL feed yang dimasukkan digunakan untuk mengambil feed; gunakan hanya endpoint yang dipercaya.
+- Pengingat menggunakan WorkManager sehingga Android dapat menunda eksekusi saat mode hemat baterai/Doze.
+- Smart Assistant memberi saran untuk memeriksa promo, bukan jaminan harga, stok, atau validitas penawaran.
+- Backup Android dinonaktifkan pada manifest untuk menghindari pencadangan otomatis data aplikasi.
+
+## Signing release
+Artifact release CI belum ditandatangani. Untuk distribusi, siapkan keystore sendiri dan simpan file serta password secara privat (misalnya GitHub Actions Secrets). Jangan commit keystore, password, atau private key ke repository.
+
+## Versi
+- Fase 8: 0.8.0 (versionCode 8)
