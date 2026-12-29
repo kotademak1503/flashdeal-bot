@@ -99,7 +99,7 @@ fun OnlinePromoScreen(onSave: (OnlinePromo) -> Unit) {
         }
         Text(message, color = onlineMuted, style = MaterialTheme.typography.bodySmall)
         if (promos.isNotEmpty()) {
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 items(promos, key = { it.id }) { promo ->
                     Card(
                         modifier = Modifier.fillMaxWidth(),
