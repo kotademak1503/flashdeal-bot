@@ -393,7 +393,7 @@ private fun DealFormDialog(
     deal: DealEntity?,
     onDismiss: () -> Unit,
     onSave: (
-        Long, String, String, String, String, String, String, ((String?) -> Unit) -> Unit
+        Long, String, String, String, String, String, String, (String?) -> Unit
     ) -> Unit
 ) {
     val initialSchedule = remember(deal?.id) {
