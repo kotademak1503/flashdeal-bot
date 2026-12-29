@@ -49,13 +49,17 @@ class DealViewModel(application: Application) : AndroidViewModel(application) {
                     notes = notes.trim(),
                     createdAtMillis = old?.createdAtMillis ?: System.currentTimeMillis()
                 )
-                repository.save(deal)
+                val savedId = repository.save(deal)
+                reminderScheduler.schedule(deal.copy(id = savedId))
             }.onSuccess { onResult(null) }
                 .onFailure { onResult("Promo gagal disimpan: ${it.message ?: "kesalahan tidak diketahui"}") }
         }
     }
 
     fun delete(deal: DealEntity) {
-        viewModelScope.launch {\n            reminderScheduler.cancel(deal.id)\n            repository.delete(deal)\n        }
+        viewModelScope.launch {
+            reminderScheduler.cancel(deal.id)
+            repository.delete(deal)
+        }
     }
 }
