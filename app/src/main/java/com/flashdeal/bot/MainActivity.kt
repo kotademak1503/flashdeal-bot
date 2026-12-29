@@ -55,6 +55,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.flashdeal.bot.data.DealEntity
 import com.flashdeal.bot.domain.DealValidation
 import com.flashdeal.bot.ui.DealViewModel
+import com.flashdeal.bot.ui.CountdownDisplay
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
@@ -322,6 +323,7 @@ private fun DealCard(
                 }
             }
             Text("Mulai: ${DealValidation.formatSchedule(deal.startAtMillis)}", color = MutedText, style = MaterialTheme.typography.labelSmall)
+            CountdownDisplay(startAtMillis = deal.startAtMillis)
             if (deal.notes.isNotBlank()) Text(deal.notes, color = MutedText, style = MaterialTheme.typography.bodySmall)
             Text(
                 "Buka tautan produk",
@@ -350,7 +352,7 @@ private fun ScheduleScreen(deals: List<DealEntity>) {
                 items(deals.sortedBy { it.startAtMillis }, key = { it.id }) { DealCard(it) }
             }
         }
-        Text("Countdown dan notifikasi otomatis akan diaktifkan pada fase berikutnya.", color = MutedText, style = MaterialTheme.typography.bodySmall)
+        Text("Hitung mundur diperbarui otomatis setiap detik. Pengingat notifikasi akan ditambahkan pada fase berikutnya.", color = MutedText, style = MaterialTheme.typography.bodySmall)
     }
 }
 
