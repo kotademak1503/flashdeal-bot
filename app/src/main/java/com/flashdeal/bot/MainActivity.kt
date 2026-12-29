@@ -383,8 +383,8 @@ private fun SettingsScreen() {
     Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("Pengaturan", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         SettingsRow("Penyimpanan promo", "Data promo disimpan secara lokal di perangkat menggunakan Room Database.")
-        SettingsRow("Sumber promo", "Tambahkan tautan produk dari marketplace yang kamu gunakan.")
-        SettingsRow("Tentang aplikasi", "FlashDeal Bot • Versi 0.3.0")
+        SettingsRow("Pengingat promo", "Notifikasi dijadwalkan 15 menit sebelum promo dimulai. Izinkan notifikasi saat diminta Android.")
+        SettingsRow("Tentang aplikasi", "FlashDeal Bot • Versi 0.5.0")
     }
 }
 
