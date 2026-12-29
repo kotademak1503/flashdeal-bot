@@ -161,7 +161,19 @@ private fun FlashDealBotApp(dealViewModel: DealViewModel = viewModel()) {
                 0 -> DashboardHome(
                     deals = deals,
                     onOpenDeals = { selectedTab = 1 },
-                    onOpenSchedule = { selectedTab = 4 }
+                    onOpenSchedule = { selectedTab = 4 },
+                    onShopeeConnect = {
+                        runCatching {
+                            appContext.startActivity(
+                                android.content.Intent(
+                                    android.content.Intent.ACTION_VIEW,
+                                    android.net.Uri.parse("https://shopee.co.id/")
+                                )
+                            )
+                        }.onFailure {
+                            Toast.makeText(appContext, "Tidak dapat membuka Shopee. Coba lagi.", Toast.LENGTH_SHORT).show()
+                        }
+                    }
                 )
                 1 -> DealsScreen(
                     deals = deals,
@@ -214,7 +226,8 @@ private fun FlashDealBotApp(dealViewModel: DealViewModel = viewModel()) {
 private fun DashboardHome(
     deals: List<DealEntity>,
     onOpenDeals: () -> Unit,
-    onOpenSchedule: () -> Unit
+    onOpenSchedule: () -> Unit,
+    onShopeeConnect: () -> Unit
 ) {
     val now = System.currentTimeMillis()
     val upcoming = deals.filter { it.startAtMillis >= now }.sortedBy { it.startAtMillis }
@@ -236,6 +249,13 @@ private fun DashboardHome(
                 Spacer(Modifier.height(8.dp))
                 Text("Simpan tautan produk dan siapkan pengingat sebelum promo dimulai.", color = MutedText)
                 Spacer(Modifier.height(16.dp))
+                ActionPill("Tambah promo", onOpenDeals)
+            }
+        }
+
+        ShopeeAccountCard(onConnect = onShopeeConnect)
+
+        Text("Ringkasan"
                 ActionPill("Tambah promo", onOpenDeals)
             }
         }
