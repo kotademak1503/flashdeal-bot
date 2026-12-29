@@ -95,7 +95,11 @@ object SmartAssistantEngine {
         val host = uri.host.orEmpty().lowercase()
         val port = if ((scheme == "https" && uri.port == 443) ||
             (scheme == "http" && uri.port == 80)) -1 else uri.port
-        URI(scheme, uri.userInfo, host, port, uri.rawPath.orEmpty().trimEnd('/'),
-            uri.rawQuery, null).toASCIIString()
+        buildString {
+            append(scheme).append("://").append(host)
+            if (port >= 0) append(":").append(port)
+            append(uri.rawPath.orEmpty().trimEnd('/'))
+            uri.rawQuery?.let { append("?").append(it) }
+        }
     }.getOrElse { value.trim().lowercase().trimEnd('/') }
 }
