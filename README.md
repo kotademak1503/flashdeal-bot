@@ -7,7 +7,7 @@ Aplikasi Android untuk menyimpan jadwal promo, menghitung mundur waktu mulai, me
 - Riwayat aktivitas lokal: mencatat promo yang ditambahkan, diperbarui, atau dihapus (maksimal 50 catatan; teks divalidasi dan dipangkas agar penyimpanan tetap terbatas; dapat dihapus dari Pengaturan).
 - Mendukung banyak promo sekaligus melalui daftar promo dan jadwal.
 - CRUD promo lokal dengan Room.
-- Countdown otomatis menuju waktu mulai.
+- Countdown otomatis menuju waktu mulai dengan koreksi offset waktu server yang masih berlaku (fallback ke jam perangkat saat offline atau sinkronisasi kedaluwarsa).
 - Pengingat lokal terjadwal 15 menit sebelum promo (WorkManager; waktu dapat bergeser mengikuti kebijakan baterai Android).
 - Koneksi ke feed promo JSON HTTPS generik.
 - Pemantauan perubahan harga antar-pemeriksaan untuk promo online, dengan riwayat lokal maksimal 200 produk; memerlukan nominal numerik dari penyedia feed.
@@ -47,3 +47,4 @@ Artifact release CI belum ditandatangani. Untuk distribusi, siapkan keystore sen
 - Fase 11: 1.0.0 (versionCode 10)
 - Fase 12: 1.0.1 (versionCode 11)
 - Fase 13: 1.1.0 (versionCode 12)
+- Fase 14: 1.2.0 (versionCode 13)

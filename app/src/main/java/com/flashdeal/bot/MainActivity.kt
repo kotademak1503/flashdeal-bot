@@ -7,6 +7,8 @@ import android.os.Bundle
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.activity.ComponentActivity
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -61,6 +63,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.flashdeal.bot.data.DealEntity
 import com.flashdeal.bot.data.ActivityHistoryStore
 import com.flashdeal.bot.domain.DealValidation
+import com.flashdeal.bot.domain.ServerTimeSync
+import com.flashdeal.bot.domain.SynchronizedClock
 import com.flashdeal.bot.ui.DealViewModel
 import com.flashdeal.bot.ui.CountdownDisplay
 import com.flashdeal.bot.ui.OnlinePromoScreen
@@ -80,6 +84,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         requestNotificationPermissionIfNeeded()
+        lifecycleScope.launch { ServerTimeSync().sync(applicationContext) }
         setContent {
             MaterialTheme(
                 colorScheme = darkColorScheme(
@@ -230,7 +235,7 @@ private fun DashboardHome(
     onOpenSchedule: () -> Unit,
     onShopeeConnect: () -> Unit
 ) {
-    val now = System.currentTimeMillis()
+    val now = SynchronizedClock.nowMillis(LocalContext.current)
     val upcoming = deals.filter { it.startAtMillis >= now }.sortedBy { it.startAtMillis }
     val started = deals.count { it.startAtMillis < now }
 
