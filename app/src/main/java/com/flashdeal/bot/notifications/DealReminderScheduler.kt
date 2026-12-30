@@ -6,7 +6,7 @@ import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import com.flashdeal.bot.data.DealEntity
-import com.flashdeal.bot.domain.ReminderTiming
+import com.flashdeal.bot.domain.SmartReminderPlan
 import com.flashdeal.bot.domain.SynchronizedClock
 import java.util.concurrent.TimeUnit
 
@@ -15,22 +15,32 @@ class DealReminderScheduler(context: Context) {
     private val workManager = WorkManager.getInstance(appContext)
 
     fun schedule(deal: DealEntity, nowMillis: Long = SynchronizedClock.nowMillis(appContext)) {
-        if (!ReminderTiming.shouldSchedule(deal.startAtMillis, nowMillis)) {
-            cancel(deal.id)
-            return
+        cancel(deal.id)
+        SmartReminderPlan.create(deal.startAtMillis, nowMillis).forEach { stage ->
+            val input = Data.Builder()
+                .putLong(DealReminderWorker.KEY_DEAL_ID, deal.id)
+                .putString(DealReminderWorker.KEY_TITLE, deal.title)
+                .putLong(DealReminderWorker.KEY_START_AT, deal.startAtMillis)
+                .putString(DealReminderWorker.KEY_STAGE_ID, stage.stageId)
+                .putLong(DealReminderWorker.KEY_LEAD_TIME, stage.leadTimeMillis)
+                .build()
+            val request = OneTimeWorkRequestBuilder<DealReminderWorker>()
+                .setInputData(input)
+                .setInitialDelay(stage.delayMillis, TimeUnit.MILLISECONDS)
+                .build()
+            workManager.enqueueUniqueWork(
+                workName(deal.id, stage.stageId),
+                ExistingWorkPolicy.REPLACE,
+                request
+            )
         }
-        val input = Data.Builder()
-            .putLong(DealReminderWorker.KEY_DEAL_ID, deal.id)
-            .putString(DealReminderWorker.KEY_TITLE, deal.title)
-            .putLong(DealReminderWorker.KEY_START_AT, deal.startAtMillis)
-            .build()
-        val request = OneTimeWorkRequestBuilder<DealReminderWorker>()
-            .setInputData(input)
-            .setInitialDelay(ReminderTiming.initialDelayMillis(deal.startAtMillis, nowMillis), TimeUnit.MILLISECONDS)
-            .build()
-        workManager.enqueueUniqueWork(workName(deal.id), ExistingWorkPolicy.REPLACE, request)
     }
 
-    fun cancel(dealId: Long) { workManager.cancelUniqueWork(workName(dealId)) }
-    private fun workName(dealId: Long) = "deal-reminder-$dealId"
+    fun cancel(dealId: Long) {
+        SmartReminderPlan.STAGES.forEach {
+            workManager.cancelUniqueWork(workName(dealId, it.stageId))
+        }
+    }
+
+    private fun workName(dealId: Long, stageId: String) = "deal-reminder-$dealId-$stageId"
 }
