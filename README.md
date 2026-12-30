@@ -10,6 +10,7 @@ Aplikasi Android untuk menyimpan jadwal promo, menghitung mundur waktu mulai, me
 - Countdown otomatis menuju waktu mulai.
 - Pengingat lokal terjadwal 15 menit sebelum promo (WorkManager; waktu dapat bergeser mengikuti kebijakan baterai Android).
 - Koneksi ke feed promo JSON HTTPS generik.
+- Pemantauan perubahan harga antar-pemeriksaan untuk promo online, dengan riwayat lokal maksimal 200 produk; memerlukan nominal numerik dari penyedia feed.
 - Smart Deal Assistant berbasis aturan lokal: prioritas promo terdekat, peringatan 24 jam, deteksi tautan duplikat, ringkasan toko, dan pengingat untuk meninjau promo.
 - Tema gelap dan ikon aplikasi FlashDeal.
 
@@ -28,7 +29,7 @@ Workflow Android CI menjalankan unit test, Android lint, debug APK, dan release 
 5. Unduh **FlashDealBot-release-unsigned** untuk kandidat release yang masih membutuhkan signing.
 
 ## Konfigurasi feed online
-Pada tab Online, masukkan URL endpoint JSON melalui HTTPS. Feed mendukung array JSON atau object dengan key `deals`, `items`, atau `data`. Ini adalah konektor generik, bukan integrasi resmi bawaan Shopee/Tokopedia. Integrasi marketplace membutuhkan API resmi dan izin/credential dari penyedia terkait. Aplikasi tidak melakukan scraping halaman marketplace.
+Pada tab Online, masukkan URL endpoint JSON melalui HTTPS. Feed mendukung array JSON atau object dengan key `deals`, `items`, atau `data`. Untuk pemantauan harga, setiap item dapat menyediakan `priceAmount` (atau `currentPriceAmount`) sebagai bilangan bulat positif dalam satuan mata uang feed. Aplikasi membandingkan nominal itu dengan pemeriksaan sebelumnya di perangkat; pemeriksaan dilakukan saat pengguna memuat ulang feed, bukan pemantauan latar belakang. Ini adalah konektor generik, bukan integrasi resmi bawaan Shopee/Tokopedia. Integrasi marketplace membutuhkan API resmi dan izin/credential dari penyedia terkait. Aplikasi tidak melakukan scraping halaman marketplace.
 
 ## Privasi dan batasan
 - Daftar promo dan analisis Smart Assistant disimpan/diproses lokal.
@@ -45,3 +46,4 @@ Artifact release CI belum ditandatangani. Untuk distribusi, siapkan keystore sen
 - Fase 9: 0.9.0 (versionCode 9)
 - Fase 11: 1.0.0 (versionCode 10)
 - Fase 12: 1.0.1 (versionCode 11)
+- Fase 13: 1.1.0 (versionCode 12)
