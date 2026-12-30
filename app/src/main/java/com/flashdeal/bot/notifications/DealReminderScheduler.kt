@@ -7,41 +7,30 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import com.flashdeal.bot.data.DealEntity
 import com.flashdeal.bot.domain.ReminderTiming
+import com.flashdeal.bot.domain.SynchronizedClock
 import java.util.concurrent.TimeUnit
 
 class DealReminderScheduler(context: Context) {
-    private val workManager = WorkManager.getInstance(context.applicationContext)
+    private val appContext = context.applicationContext
+    private val workManager = WorkManager.getInstance(appContext)
 
-    fun schedule(deal: DealEntity, nowMillis: Long = System.currentTimeMillis()) {
+    fun schedule(deal: DealEntity, nowMillis: Long = SynchronizedClock.nowMillis(appContext)) {
         if (!ReminderTiming.shouldSchedule(deal.startAtMillis, nowMillis)) {
             cancel(deal.id)
             return
         }
-
         val input = Data.Builder()
             .putLong(DealReminderWorker.KEY_DEAL_ID, deal.id)
             .putString(DealReminderWorker.KEY_TITLE, deal.title)
             .putLong(DealReminderWorker.KEY_START_AT, deal.startAtMillis)
             .build()
-
         val request = OneTimeWorkRequestBuilder<DealReminderWorker>()
             .setInputData(input)
-            .setInitialDelay(
-                ReminderTiming.initialDelayMillis(deal.startAtMillis, nowMillis),
-                TimeUnit.MILLISECONDS
-            )
+            .setInitialDelay(ReminderTiming.initialDelayMillis(deal.startAtMillis, nowMillis), TimeUnit.MILLISECONDS)
             .build()
-
-        workManager.enqueueUniqueWork(
-            workName(deal.id),
-            ExistingWorkPolicy.REPLACE,
-            request
-        )
+        workManager.enqueueUniqueWork(workName(deal.id), ExistingWorkPolicy.REPLACE, request)
     }
 
-    fun cancel(dealId: Long) {
-        workManager.cancelUniqueWork(workName(dealId))
-    }
-
+    fun cancel(dealId: Long) { workManager.cancelUniqueWork(workName(dealId)) }
     private fun workName(dealId: Long) = "deal-reminder-$dealId"
 }
