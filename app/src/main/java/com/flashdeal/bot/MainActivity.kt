@@ -446,7 +446,7 @@ private fun ScheduleScreen(deals: List<DealEntity>) {
                 items(deals.sortedBy { it.startAtMillis }, key = { it.id }) { DealCard(it) }
             }
         }
-        Text("Hitung mundur diperbarui otomatis setiap detik. Pengingat lokal dijadwalkan 15 menit sebelum promo dimulai.", color = MutedText, style = MaterialTheme.typography.bodySmall)
+        Text("Hitung mundur diperbarui otomatis setiap detik. Pengingat pintar dijadwalkan bertahap 24 jam, 1 jam, dan 15 menit sebelum promo dimulai.", color = MutedText, style = MaterialTheme.typography.bodySmall)
     }
 }
 
@@ -459,7 +459,7 @@ private fun SettingsScreen(context: android.content.Context) {
     ) {
         Text("Pengaturan", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         SettingsRow("Penyimpanan promo", "Data promo disimpan secara lokal di perangkat menggunakan Room Database.")
-        SettingsRow("Pengingat promo", "Notifikasi dijadwalkan 15 menit sebelum promo dimulai. Jika izin ditolak, aktifkan melalui pengaturan Android.")
+        SettingsRow("Smart Promo Notifications", "Pengingat bertahap otomatis: 24 jam, 1 jam, dan 15 menit sebelum promo. Tahap yang sudah terlewati dilewati; promo yang sudah dimulai tidak diberi notifikasi terlambat.")
         androidx.compose.material3.Button(onClick = {
             val intent = android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
                 putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)
@@ -489,7 +489,7 @@ private fun SettingsScreen(context: android.content.Context) {
                 )
             }
         }
-        SettingsRow("Tentang aplikasi", "FlashDeal Bot • Versi 1.1.0")
+        SettingsRow("Tentang aplikasi", "FlashDeal Bot • Versi 1.3.0")
     }
 }
 
