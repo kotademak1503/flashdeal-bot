@@ -37,7 +37,7 @@ class ActivityHistoryCodecTest {
 
     @Test
     fun encodeAndDecodeLimitHistoryToFiftyEntries() {
-        val input = (1L..75L).map {
+        val input = (75L downTo 1L).map {
             ActivityHistoryEntry("Promo ditambahkan", "Promo $it", it)
         }
 
