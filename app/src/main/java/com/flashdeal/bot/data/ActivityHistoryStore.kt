@@ -11,27 +11,37 @@ data class ActivityHistoryEntry(
 object ActivityHistoryStore {
     private const val PREFS = "flashdeal_activity_history"
     private const val KEY_ENTRIES = "entries"
-    private const val MAX_ENTRIES = 50
+    private val lock = Any()
 
-    fun read(context: Context): List<ActivityHistoryEntry> {
+    fun read(context: Context): List<ActivityHistoryEntry> = synchronized(lock) {
         val raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .getString(KEY_ENTRIES, "[]")
-        return ActivityHistoryCodec.decode(raw)
+        ActivityHistoryCodec.decode(raw)
     }
 
     fun append(context: Context, action: String, title: String) {
-        val entries = (listOf(ActivityHistoryEntry(action, title, System.currentTimeMillis())) +
-            read(context)).take(MAX_ENTRIES)
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .edit()
-            .putString(KEY_ENTRIES, ActivityHistoryCodec.encode(entries))
-            .apply()
+        val safeAction = action.trim().take(80)
+        val safeTitle = title.trim().take(200)
+        if (safeAction.isBlank() || safeTitle.isBlank()) return
+
+        synchronized(lock) {
+            val entries = (
+                listOf(ActivityHistoryEntry(safeAction, safeTitle, System.currentTimeMillis())) +
+                    read(context)
+                ).take(ActivityHistoryCodec.MAX_ENTRIES)
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .edit()
+                .putString(KEY_ENTRIES, ActivityHistoryCodec.encode(entries))
+                .apply()
+        }
     }
 
     fun clear(context: Context) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .edit()
-            .remove(KEY_ENTRIES)
-            .apply()
+        synchronized(lock) {
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .edit()
+                .remove(KEY_ENTRIES)
+                .apply()
+        }
     }
 }
