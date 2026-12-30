@@ -28,6 +28,25 @@ class PromoFeedClientTest {
     }
 
     @Test
+    fun parsesOptionalNumericPriceAmount() {
+        val promos = client.parse(
+            """[{"title":"Phone","url":"https://example.com/phone","startAtMillis":1800000000000,"priceAmount":1250000}]"""
+        )
+        assertEquals(1250000L, promos.single().priceAmount)
+    }
+
+    @Test
+    fun ignoresNonPositiveOrNonNumericPriceAmounts() {
+        val promos = client.parse(
+            """[
+              {"title":"Zero","url":"https://example.com/zero","startAtMillis":1800000000000,"priceAmount":0},
+              {"title":"Text","url":"https://example.com/text","startAtMillis":1800000000000,"priceAmount":"Rp99.000"}
+            ]"""
+        )
+        assertTrue(promos.all { it.priceAmount == null })
+    }
+
+    @Test
     fun fallsBackToProductUrlWhenUrlIsBlank() {
         val promos = client.parse(
             """[{"title":"Keyboard","url":"","productUrl":"https://example.com/keyboard","startAtMillis":1800000000000}]"""
