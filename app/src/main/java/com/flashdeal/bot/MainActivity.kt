@@ -484,7 +484,7 @@ private fun SettingsScreen(context: android.content.Context) {
                 )
             }
         }
-        SettingsRow("Tentang aplikasi", "FlashDeal Bot • Versi 1.0.0")
+        SettingsRow("Tentang aplikasi", "FlashDeal Bot • Versi 1.1.0")
     }
 }
 
