@@ -2,9 +2,9 @@ name: Android CI
 
 on:
   push:
-    branches: [main, phase-1-foundation, phase-2-dashboard, phase-3-deal-management, phase-4-countdown-engine, phase-5-notifications, phase-6-online-integration, phase-7-smart-assistant, phase-8-release-optimization, phase-9-bugfix-qa]
+    branches: [main, phase-1-foundation, phase-2-dashboard, phase-3-deal-management, phase-4-countdown-engine, phase-5-notifications, phase-6-online-integration, phase-7-smart-assistant, phase-8-release-optimization, phase-9-bugfix-qa, phase-10-shopee-account-linking, phase-11-activity-history]
   pull_request:
-    branches: [main, phase-1-foundation, phase-2-dashboard, phase-7-smart-assistant, phase-8-release-optimization, phase-9-bugfix-qa]
+    branches: [main, phase-1-foundation, phase-2-dashboard, phase-7-smart-assistant, phase-8-release-optimization, phase-9-bugfix-qa, phase-10-shopee-account-linking, phase-11-activity-history]
 
 permissions:
   contents: read

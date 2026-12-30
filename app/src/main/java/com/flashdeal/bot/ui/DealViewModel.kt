@@ -6,6 +6,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.flashdeal.bot.data.DealDatabase
 import com.flashdeal.bot.data.DealEntity
+import com.flashdeal.bot.data.ActivityHistoryStore
 import com.flashdeal.bot.data.DealRepository
 import com.flashdeal.bot.domain.DealValidation
 import com.flashdeal.bot.notifications.DealReminderScheduler
@@ -51,6 +52,11 @@ class DealViewModel(application: Application) : AndroidViewModel(application) {
                     createdAtMillis = old?.createdAtMillis ?: System.currentTimeMillis()
                 )
                 val savedId = repository.save(deal)
+                ActivityHistoryStore.append(
+                    getApplication(),
+                    if (old == null) "Promo ditambahkan" else "Promo diperbarui",
+                    deal.title
+                )
                 // The database is authoritative. A WorkManager failure must not tell
                 // the user that a successfully saved promo was lost.
                 runCatching { reminderScheduler.schedule(deal.copy(id = savedId)) }
@@ -67,6 +73,7 @@ class DealViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             try {
                 repository.delete(deal)
+                ActivityHistoryStore.append(getApplication(), "Promo dihapus", deal.title)
                 runCatching { reminderScheduler.cancel(deal.id) }
                     .onFailure { Log.e(TAG, "Promo terhapus tetapi pembatalan pengingat gagal.", it) }
             } catch (error: Exception) {

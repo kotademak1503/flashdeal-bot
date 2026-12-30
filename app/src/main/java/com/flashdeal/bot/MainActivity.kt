@@ -59,6 +59,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.flashdeal.bot.data.DealEntity
+import com.flashdeal.bot.data.ActivityHistoryStore
 import com.flashdeal.bot.domain.DealValidation
 import com.flashdeal.bot.ui.DealViewModel
 import com.flashdeal.bot.ui.CountdownDisplay
@@ -446,7 +447,11 @@ private fun ScheduleScreen(deals: List<DealEntity>) {
 
 @Composable
 private fun SettingsScreen(context: android.content.Context) {
-    Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    var history by remember(context) { mutableStateOf(ActivityHistoryStore.read(context)) }
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
         Text("Pengaturan", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         SettingsRow("Penyimpanan promo", "Data promo disimpan secara lokal di perangkat menggunakan Room Database.")
         SettingsRow("Pengingat promo", "Notifikasi dijadwalkan 15 menit sebelum promo dimulai. Jika izin ditolak, aktifkan melalui pengaturan Android.")
@@ -456,7 +461,30 @@ private fun SettingsScreen(context: android.content.Context) {
             }
             runCatching { context.startActivity(intent) }
         }) { Text("Buka pengaturan notifikasi") }
-        SettingsRow("Tentang aplikasi", "FlashDeal Bot • Versi 0.9.0")
+
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            Text("Riwayat aktivitas", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            TextButton(
+                enabled = history.isNotEmpty(),
+                onClick = {
+                    ActivityHistoryStore.clear(context)
+                    history = emptyList()
+                }
+            ) { Text("Hapus riwayat") }
+        }
+        if (history.isEmpty()) {
+            SettingsRow("Belum ada aktivitas", "Aktivitas tambah, ubah, dan hapus promo akan dicatat di sini.")
+        } else {
+            history.take(20).forEach { entry ->
+                SettingsRow(
+                    entry.action,
+                    entry.title + " • " + java.time.Instant.ofEpochMilli(entry.timestampMillis)
+                        .atZone(java.time.ZoneId.systemDefault())
+                        .format(java.time.format.DateTimeFormatter.ofPattern("dd MMM yyyy, HH:mm"))
+                )
+            }
+        }
+        SettingsRow("Tentang aplikasi", "FlashDeal Bot • Versi 1.0.0")
     }
 }
 
