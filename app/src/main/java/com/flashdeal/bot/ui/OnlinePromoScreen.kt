@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -29,12 +28,15 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import com.flashdeal.bot.online.OnlinePromo
+import com.flashdeal.bot.online.PriceObservationStore
 import com.flashdeal.bot.online.PromoFeedClient
 import com.flashdeal.bot.online.PromoFeedSettings
 import kotlinx.coroutines.launch
+import java.text.NumberFormat
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 private val onlineMuted = androidx.compose.ui.graphics.Color(0xFFB0B0B0)
 private val onlineAccent = androidx.compose.ui.graphics.Color(0xFFFFB74D)
@@ -77,12 +79,12 @@ fun OnlinePromoScreen(onSave: (OnlinePromo) -> Unit) {
                     message = "Mengambil data promo..."
                     scope.launch {
                         runCatching { client.fetch(endpoint.trim()) }
-                            .onSuccess {
-                                promos = it
-                                message = if (it.isEmpty()) {
+                            .onSuccess { fetched ->
+                                promos = PriceObservationStore.observe(context, fetched)
+                                message = if (fetched.isEmpty()) {
                                     "Feed berhasil dibaca, tetapi belum ada promo valid. Periksa format dan waktu mulai."
                                 } else {
-                                    "${it.size} promo ditemukan."
+                                    "${fetched.size} promo ditemukan. Perubahan harga dibanding pemeriksaan sebelumnya ditampilkan jika feed menyediakan nominal numerik."
                                 }
                             }
                             .onFailure {
@@ -109,6 +111,10 @@ fun OnlinePromoScreen(onSave: (OnlinePromo) -> Unit) {
                             Text(promo.title, style = MaterialTheme.typography.titleMedium)
                             Text(promo.store, color = onlineMuted)
                             Text(promo.price, color = onlineAccent)
+                            priceChangeText(promo)?.let {
+                                Text(it, color = if (it.startsWith("Harga turun")) onlineAccent else onlineMuted,
+                                    style = MaterialTheme.typography.bodySmall)
+                            }
                             Text(
                                 "Mulai: " + Instant.ofEpochMilli(promo.startAtMillis)
                                     .atZone(ZoneId.systemDefault())
@@ -132,5 +138,18 @@ fun OnlinePromoScreen(onSave: (OnlinePromo) -> Unit) {
                 }
             }
         }
+    }
+}
+
+private fun priceChangeText(promo: OnlinePromo): String? {
+    val current = promo.priceAmount ?: return null
+    val previous = promo.previousObservedPriceAmount ?: return null
+    if (current == previous) return "Harga tidak berubah sejak pemeriksaan sebelumnya."
+    val difference = kotlin.math.abs(current - previous)
+    val amount = NumberFormat.getCurrencyInstance(Locale("id", "ID")).format(difference)
+    return if (current < previous) {
+        "Harga turun $amount sejak pemeriksaan sebelumnya."
+    } else {
+        "Harga naik $amount sejak pemeriksaan sebelumnya."
     }
 }

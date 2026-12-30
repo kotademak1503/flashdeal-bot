@@ -6,5 +6,7 @@ data class OnlinePromo(
     val store: String,
     val price: String,
     val productUrl: String,
-    val startAtMillis: Long
+    val startAtMillis: Long,
+    val priceAmount: Long? = null,
+    val previousObservedPriceAmount: Long? = null
 )

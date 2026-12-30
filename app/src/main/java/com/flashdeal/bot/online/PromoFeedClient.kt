@@ -26,7 +26,7 @@ class PromoFeedClient(
         val request = Request.Builder()
             .url(endpoint.trim())
             .header("Accept", "application/json")
-            .header("User-Agent", "FlashDealBot/0.9")
+            .header("User-Agent", "FlashDealBot/1.1")
             .get()
             .build()
 
@@ -78,6 +78,7 @@ class PromoFeedClient(
                 val store = firstNonBlank(item.optString("store"), item.optString("marketplace"))
                     .ifBlank { "Toko online" }
                 val price = item.optString("price").trim().ifBlank { "Lihat harga di toko" }
+                val priceAmount = parsePositiveAmount(item, "priceAmount", "currentPriceAmount")
                 val baseId = item.optString("id").trim().ifBlank { url }
                 var uniqueId = baseId
                 var suffix = 2
@@ -85,7 +86,7 @@ class PromoFeedClient(
                     uniqueId = "$baseId#$suffix"
                     suffix++
                 }
-                add(OnlinePromo(uniqueId, title, store, price, url, startAt))
+                add(OnlinePromo(uniqueId, title, store, price, url, startAt, priceAmount))
             }
         }
     }
@@ -97,6 +98,20 @@ class PromoFeedClient(
         if (value.isBlank()) return null
         return runCatching { Instant.parse(value).toEpochMilli() }.getOrNull()
             ?: runCatching { OffsetDateTime.parse(value).toInstant().toEpochMilli() }.getOrNull()
+    }
+
+    private fun parsePositiveAmount(item: JSONObject, vararg keys: String): Long? {
+        for (key in keys) {
+            if (!item.has(key) || item.isNull(key)) continue
+            val value = item.opt(key)
+            val amount = when (value) {
+                is Number -> value.toLong()
+                is String -> value.trim().toLongOrNull()
+                else -> null
+            }
+            if (amount != null && amount > 0L) return amount
+        }
+        return null
     }
 
     private fun firstNonBlank(vararg values: String): String =
